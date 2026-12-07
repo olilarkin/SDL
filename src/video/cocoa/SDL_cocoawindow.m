@@ -1965,15 +1965,30 @@ static void Cocoa_SendMouseButtonClicks(SDL_Mouse *mouse, NSEvent *theEvent, SDL
     // is still correct, so we'll fall back to that until this is fixed by Apple. Mouse button events are
     // interestingly not affected.
     if (@available(macOS 26.0, *)) {
-        // do for all windows for now, not just fullscreen spaces. And hopefully remove this code entirely soon.
-        //if ([_data.listener isInFullscreenSpace]) {
-            int posx = 0, posy = 0;
-            SDL_GetWindowPosition(window, &posx, &posy);
-            SDL_RelativeToGlobalForWindow(window, posx, posy, &posx, &posy);
-            SDL_GetGlobalMouseState(&x, &y);
-            x -= posx;
-            y -= posy;
-        //}
+        if (_data.embedded) {
+            // Embedded (parent-view) windows have no NSWindow of their own and SDL
+            // never learns their screen position (window->x/y stay at the creation
+            // values), so subtracting the SDL window position from the global mouse
+            // position yields coordinates far outside the view and every motion
+            // event is dropped as "not in window". Map the global mouse position
+            // into the embedded view through the host's NSWindow instead.
+            NSWindow *hostWindow = [contentView window];
+            if (hostWindow) {
+                const NSPoint local = [contentView convertPoint:[hostWindow convertPointFromScreen:[NSEvent mouseLocation]] fromView:nil];
+                x = local.x;
+                y = (window->h - local.y);
+            }
+        } else {
+            // do for all windows for now, not just fullscreen spaces. And hopefully remove this code entirely soon.
+            //if ([_data.listener isInFullscreenSpace]) {
+                int posx = 0, posy = 0;
+                SDL_GetWindowPosition(window, &posx, &posy);
+                SDL_RelativeToGlobalForWindow(window, posx, posy, &posx, &posy);
+                SDL_GetGlobalMouseState(&x, &y);
+                x -= posx;
+                y -= posy;
+            //}
+        }
     }
 
     if (NSAppKitVersionNumber >= NSAppKitVersionNumber10_13_2) {
