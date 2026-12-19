@@ -323,9 +323,23 @@ static SDL_Window *SDL_FindWindowAtPoint(const float x, const float y)
     return NULL;
 }
 
+static void Cocoa_MoveCursor(CGPoint point)
+{
+    Cocoa_HandleMouseWarp(point.x, point.y);
+
+    CGWarpMouseCursorPosition(point);
+
+    /* CGWarpMouse causes a short delay by default, which is preventable by
+     * Calling this directly after. CGSetLocalEventsSuppressionInterval can also
+     * prevent it, but it's deprecated as macOS 10.6.
+     */
+    if (!SDL_GetMouse()->relative_mode) {
+        CGAssociateMouseAndMouseCursorPosition(YES);
+    }
+}
+
 static bool Cocoa_WarpMouseGlobal(float x, float y)
 {
-    CGPoint point;
     SDL_Mouse *mouse = SDL_GetMouse();
     if (mouse->focus) {
         SDL_CocoaWindowData *data = (__bridge SDL_CocoaWindowData *)mouse->focus->internal;
@@ -335,19 +349,8 @@ static bool Cocoa_WarpMouseGlobal(float x, float y)
             return true;
         }
     }
-    point = CGPointMake(x, y);
 
-    Cocoa_HandleMouseWarp(point.x, point.y);
-
-    CGWarpMouseCursorPosition(point);
-
-    /* CGWarpMouse causes a short delay by default, which is preventable by
-     * Calling this directly after. CGSetLocalEventsSuppressionInterval can also
-     * prevent it, but it's deprecated as macOS 10.6.
-     */
-    if (!mouse->relative_mode) {
-        CGAssociateMouseAndMouseCursorPosition(YES);
-    }
+    Cocoa_MoveCursor(CGPointMake(x, y));
 
     /* CGWarpMouseCursorPosition doesn't generate a window event, unlike our
      * other implementations' APIs. Send what's appropriate.
@@ -372,8 +375,8 @@ static bool Cocoa_WarpMouse(SDL_Window *window, float x, float y)
     // to global screen coordinates using the view's actual position
     if (data && data.embedded && data.sdlContentView) {
         NSView *view = data.sdlContentView;
-        // Convert from view coordinates (origin bottom-left) to window coordinates
-        NSPoint viewPoint = NSMakePoint(x, y);
+        // Convert from SDL (origin top-left) to view coordinates (origin bottom-left), then to window coordinates
+        NSPoint viewPoint = NSMakePoint(x, window->h - y);
         NSPoint windowPoint = [view convertPoint:viewPoint toView:nil];
 
         // Get the window that contains our view (the host window)
@@ -383,7 +386,18 @@ static bool Cocoa_WarpMouse(SDL_Window *window, float x, float y)
             NSRect screenRect = [hostWindow convertRectToScreen:NSMakeRect(windowPoint.x, windowPoint.y, 0, 0)];
             // Flip Y coordinate (Cocoa uses bottom-left origin, CGWarp uses top-left)
             CGFloat screenHeight = CGDisplayBounds(CGMainDisplayID()).size.height;
-            return Cocoa_WarpMouseGlobal((float)screenRect.origin.x, (float)(screenHeight - screenRect.origin.y));
+            Cocoa_MoveCursor(CGPointMake(screenRect.origin.x, screenHeight - screenRect.origin.y));
+
+            // Cocoa_WarpMouseGlobal() would look for the window at window->x/y, which
+            // don't track the position of an embedded view, and so lose mouse focus
+            if (!SDL_GetMouse()->relative_mode) {
+                const bool inside = (x >= 0.0f && y >= 0.0f && x < window->w && y < window->h);
+                SDL_SetMouseFocus(inside ? window : NULL);
+                if (inside) {
+                    SDL_SendMouseMotion(0, window, SDL_GLOBAL_MOUSE_ID, false, x, y);
+                }
+            }
+            return true;
         }
     }
 
