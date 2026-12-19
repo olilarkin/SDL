@@ -224,8 +224,8 @@ static bool SetupWindowDataEmbedded(SDL_VideoDevice *_this, SDL_Window *window, 
     // (UIView layers are fixed at creation; there is no NSView-style setLayer:).
     CGFloat scale = 1.0;
     if (window->flags & SDL_WINDOW_HIGH_PIXEL_DENSITY) {
-        UIScreen *screen = parentView.window.screen;
 #ifndef SDL_PLATFORM_VISIONOS
+        UIScreen *screen = parentView.window.screen;
         scale = screen ? screen.nativeScale : [UIScreen mainScreen].nativeScale;
 #else
         scale = 2.0;
