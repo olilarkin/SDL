@@ -1923,7 +1923,9 @@ static void Cocoa_SendMouseButtonClicks(SDL_Mouse *mouse, NSEvent *theEvent, SDL
         return;
     }
 
-    if (!Cocoa_GetMouseFocus()) {
+    // Embedded windows get events from the host's event loop, so the focus that
+    // SDL's event pump tracks may be missing or out of date
+    if (!_data.embedded && !Cocoa_GetMouseFocus()) {
         // The mouse is no longer over any window in the application
         SDL_SetMouseFocus(NULL);
         return;
