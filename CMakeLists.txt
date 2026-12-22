@@ -390,6 +390,7 @@ set(SDL_VENDOR_INFO "" CACHE STRING "Vendor name and/or version to add to SDL_RE
 
 cmake_dependent_option(SDL_SHARED "Build a shared version of the library" ${SDL_SHARED_DEFAULT} ${SDL_SHARED_AVAILABLE} OFF)
 cmake_dependent_option(SDL_STATIC "Build a static version of the library" ${SDL_STATIC_DEFAULT} ${SDL_STATIC_AVAILABLE} OFF)
+dep_option(SDL_COCOA_DYNAMIC_CLASSES "Give each static copy of SDL private Objective-C classes" OFF "MACOS;SDL_STATIC" OFF)
 option(SDL_TEST_LIBRARY   "Build the SDL3_test library" ON)
 
 dep_option(SDL_TESTS           "Build the test directory" ${SDL3_MAINPROJECT} SDL_TEST_LIBRARY OFF)
@@ -4048,6 +4049,11 @@ if(SDL_SHARED)
 endif()
 
 if(SDL_STATIC)
+  if(SDL_COCOA_DYNAMIC_CLASSES)
+    include(cmake/sdldynamicclasses.cmake)
+    sdl_dynamic_cocoa_classes()
+    set(HAVE_COCOA_DYNAMIC_CLASSES TRUE)
+  endif()
   set_target_properties(SDL3-static PROPERTIES
     OUTPUT_NAME "${sdl_static_libname}"
   )
@@ -4370,6 +4376,12 @@ if(SDL_TESTS)
   set(HAVE_TESTS ON)
   enable_testing()
   add_subdirectory(test)
+  if(SDL_COCOA_DYNAMIC_CLASSES)
+    # Check all archive members, including backends the test host never uses.
+    add_test(NAME cocoa_dynamic_classes COMMAND "${CMAKE_NM}" -arch all -Uj "$<TARGET_FILE:SDL3-static>")
+    set_tests_properties(cocoa_dynamic_classes PROPERTIES
+      FAIL_REGULAR_EXPRESSION "_OBJC_CLASS_[$]_|_OBJC_[$]_CATEGORY_")
+  endif()
 endif()
 
 ##### Examples subproject (must appear after the install/uninstall targets) #####

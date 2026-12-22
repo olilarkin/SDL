@@ -71,7 +71,7 @@ static bool SDLCALL SDL_MetalViewEventWatch(void *userdata, SDL_Event *event)
  */
 - (CALayer *)makeBackingLayer
 {
-    return [self.class.layerClass layer];
+    return [[[self class] layerClass] layer];
 }
 
 - (instancetype)initWithFrame:(NSRect)frame

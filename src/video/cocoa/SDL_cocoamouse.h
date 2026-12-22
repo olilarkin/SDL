@@ -59,8 +59,6 @@ typedef struct
     bool justEnabledRelative;
 } SDL_MouseData;
 
-@interface NSCursor (InvisibleCursor)
-+ (NSCursor *)invisibleCursor;
-@end
+extern NSCursor *Cocoa_GetInvisibleCursor(void);
 
 #endif // SDL_cocoamouse_h_

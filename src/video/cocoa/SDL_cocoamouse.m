@@ -39,8 +39,8 @@
     } while (0)
 #endif
 
-@implementation NSCursor (InvisibleCursor)
-+ (NSCursor *)invisibleCursor
+// A category on NSCursor would install this method in the host process.
+NSCursor *Cocoa_GetInvisibleCursor(void)
 {
     static NSCursor *invisibleCursor = NULL;
     if (!invisibleCursor) {
@@ -64,7 +64,6 @@
 
     return invisibleCursor;
 }
-@end
 
 static SDL_Cursor *Cocoa_CreateAnimatedCursor(SDL_CursorFrameInfo *frames, int frame_count, int hot_x, int hot_y)
 {

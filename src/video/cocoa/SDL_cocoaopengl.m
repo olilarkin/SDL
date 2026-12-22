@@ -59,6 +59,8 @@ static void SDLCALL SDL_OpenGLAsyncDispatchChanged(void *userdata, const char *n
     SDL_opengl_async_dispatch = SDL_GetStringBoolean(hint, false);
 }
 
+@implementation SDL3OpenGLContext : NSOpenGLContext
+
 static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeStamp *now, const CVTimeStamp *outputTime, CVOptionFlags flagsIn, CVOptionFlags *flagsOut, void *displayLinkContext)
 {
     SDL3OpenGLContext *nscontext = (__bridge SDL3OpenGLContext *)displayLinkContext;
@@ -74,8 +76,6 @@ static CVReturn DisplayLinkCallback(CVDisplayLinkRef displayLink, const CVTimeSt
 
     return kCVReturnSuccess;
 }
-
-@implementation SDL3OpenGLContext : NSOpenGLContext
 
 - (id)initWithFormat:(NSOpenGLPixelFormat *)format
         shareContext:(NSOpenGLContext *)share

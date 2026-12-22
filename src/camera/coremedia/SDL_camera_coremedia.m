@@ -122,7 +122,7 @@ static bool CheckCameraPermissions(SDL_Camera *device)
 @implementation SDLCaptureVideoDataOutputSampleBufferDelegate
 
     -(id) init:(SDL_Camera *) dev {
-        if ( self = [super init] ) {
+        if ((self = [super init])) {
             _device = dev;
         }
         return self;

@@ -40,6 +40,34 @@ To use the library once it's built, you essential have two possibilities:
 use the traditional autoconf/automake/make method, or use Xcode.
 
 
+# Embedding multiple static copies in one macOS process
+
+The embedding fork provides a CMake option for plug-ins that link the same
+SDL archive and run side by side in a host. Build the archive with Python
+3.7 or newer available on the build machine:
+
+```sh
+cmake -S . -B build -DSDL_STATIC=ON -DSDL_SHARED=OFF -DSDL_COCOA_DYNAMIC_CLASSES=ON
+cmake --build build --target SDL3-static
+```
+
+This option defaults to off and affects only the static macOS target. Each
+loaded copy registers its own Objective-C classes on first use, with a fresh
+UUID in each class name. Editors in the same plug-in reuse those classes.
+Keep the plug-in loaded while its objects or callbacks can still be used.
+
+When the host owns NSApplication, call
+`SDL_SetHint(SDL_HINT_MAC_REGISTER_APP_DELEGATE, "0")` before initializing
+SDL video. This skips the delegate, its application-wide observers and the
+URL handler. Standalone applications can keep the default behavior.
+
+The build generates Objective-C files in `private-cocoa` under the SDL build
+directory. When merging Cocoa changes, review `build-scripts/dynamic_apple_classes.py`
+for new method, property or ivar patterns. With `SDL_TESTS=ON`, run
+`ctest --test-dir build -R cocoa_dynamic_classes` to check all slices of the
+archive for fixed Objective-C class and category definitions. Also test two
+independently linked plug-ins in the same process.
+
 # Caveats for using SDL with macOS
 
 If you register your own NSApplicationDelegate (using [NSApp setDelegate:]),

@@ -802,7 +802,7 @@ static NSCursor *Cocoa_GetDesiredCursor(void)
         }
     }
 
-    return [NSCursor invisibleCursor];
+    return Cocoa_GetInvisibleCursor();
 }
 
 void Cocoa_UpdateWindowPosition(SDL_CocoaWindowData *data)

@@ -2701,6 +2701,17 @@ extern "C" {
 #define SDL_HINT_MAC_OPTION_AS_ALT "SDL_MAC_OPTION_AS_ALT"
 
 /**
+ * A variable controlling whether SDL creates a Cocoa application delegate.
+ *
+ * Set this to "0" before SDL_Init() when embedding into an existing macOS
+ * application. This also skips the delegate's process-wide observers and URL
+ * handler, even when the host application has no delegate. The default is "1".
+ *
+ * This hint is specific to the embedding fork.
+ */
+#define SDL_HINT_MAC_REGISTER_APP_DELEGATE "SDL_MAC_REGISTER_APP_DELEGATE"
+
+/**
  * A variable controlling whether SDL_EVENT_MOUSE_WHEEL event values will have
  * momentum on macOS.
  *

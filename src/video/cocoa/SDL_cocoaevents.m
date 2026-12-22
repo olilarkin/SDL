@@ -576,7 +576,7 @@ void Cocoa_RegisterApp(void)
                 [SDL3Application registerUserDefaults];
             }
         }
-        if (NSApp && !appDelegate) {
+        if (NSApp && !appDelegate && SDL_GetHintBoolean(SDL_HINT_MAC_REGISTER_APP_DELEGATE, true)) {
             appDelegate = [[SDL3AppDelegate alloc] init];
 
             /* If someone else has an app delegate, it means we can't turn a
